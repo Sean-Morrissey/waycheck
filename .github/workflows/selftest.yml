@@ -26,10 +26,7 @@ jobs:
         continue-on-error: true      # the report is in the job summary either way
         with:
           name: latest
-          path: |
-            waycheck-out
-            !waycheck-out/vm/*.qcow2
-            !waycheck-out/vm/id_ed25519*
+          path: waycheck-out
 
   known-bad:
     name: The 2026-11-01 break is caught
@@ -53,7 +50,4 @@ jobs:
         continue-on-error: true      # the report is in the job summary either way
         with:
           name: known-bad
-          path: |
-            waycheck-out
-            !waycheck-out/vm/*.qcow2
-            !waycheck-out/vm/id_ed25519*
+          path: waycheck-out

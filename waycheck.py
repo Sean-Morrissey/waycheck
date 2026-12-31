@@ -235,6 +235,9 @@ class VM:
                 os.kill(int(pid.read_text()), 15)
             except (ProcessLookupError, ValueError):
                 pass
+        time.sleep(1)
+        for name in ("disk.qcow2", "seed.iso", "id_ed25519", "id_ed25519.pub"):
+            (self.work / name).unlink(missing_ok=True)       # the disk is gigabytes
 
 
 SESSION_ENV = r"""
@@ -390,7 +393,7 @@ def run(args):
             die(f"unknown check type {c.get('type')!r}; known: {', '.join(CHECKS)}")
 
     vm = VM(work)
-    results, versions, status = [], {}, "error"
+    results, versions, status, skipped = [], {}, "error", []
     try:
         vm.start(cfg.get("vm", {}).get("memory", 4096), cfg.get("vm", {}).get("cpus", 2), date)
 
@@ -402,9 +405,26 @@ def run(args):
             name, _, ver = line.partition(" ")
             versions[name] = ver
 
+        optional = cfg.get("packages", {}).get("optional", [])
+        if optional:
+            names = " ".join(shlex.quote(p) for p in optional)
+            p = vm.sh(f"for p in {names}; do pacman -Si \"$p\" >/dev/null 2>&1 && echo \"$p\"; done")
+            have = p.stdout.split()
+            skipped = [p for p in optional if p not in have]
+            if skipped:
+                log("optional packages not in the Arch repos, skipped: " + " ".join(skipped))
+            if have:
+                vm.sh("sudo pacman -S --noconfirm --needed " + " ".join(shlex.quote(p) for p in have),
+                      stream=True)
+
         conf_dir = cfg.get("config", {}).get("dir")
         if conf_dir:
             vm.push((cfg_path.parent / conf_dir).resolve(), f"/home/{USER}/.config")
+
+        setup = cfg.get("setup", {}).get("script")
+        if setup:
+            log(f"running the setup script {setup}")
+            vm.sh((cfg_path.parent / setup).read_text(), stream=True)
 
         log("starting the desktop session")
         vm.sh(START_SESSION)
@@ -438,17 +458,19 @@ def run(args):
             log(f"--keep: VM left running, ssh -i {vm.key} -p {vm.port} {USER}@127.0.0.1")
         else:
             vm.stop()
-        report(out, cfg_path, date, versions, results, status)
+        report(out, cfg_path, date, versions, results, status, skipped)
     return 0 if status == "pass" else 1
 
 
-def report(out, cfg_path, date, versions, results, status):
+def report(out, cfg_path, date, versions, results, status, skipped=()):
     (out / "results.json").write_text(json.dumps(
         {"status": status, "config": str(cfg_path), "snapshot": date or "latest",
-         "versions": versions, "checks": results}, indent=2) + "\n")
+         "versions": versions, "skipped_packages": list(skipped), "checks": results}, indent=2) + "\n")
     lines = [f"## waycheck: {status.upper()}", "",
              f"Packages: **{date or 'latest'}**  ",
              "Versions: " + (", ".join(f"`{k} {v}`" for k, v in versions.items()) or "unknown"),
+             *(["", "Not in the Arch repos, skipped: " + ", ".join(f"`{p}`" for p in skipped)]
+               if skipped else []),
              "", "| | check | what happened |", "|---|---|---|"]
     for r in results:
         detail = r["detail"].replace("|", "\\|")

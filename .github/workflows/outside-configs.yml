@@ -1,0 +1,30 @@
+# Other people's public desktop configs, run against today's Arch packages.
+# These are outside-in looks, not official tests of those projects: each one is
+# installed the simple way (repo packages + their config folder), so a red run
+# here means "go and look", not "their desktop is broken".
+name: outside configs
+on:
+  push:
+    paths: ["examples/**", "waycheck.py", "action.yml", ".github/workflows/outside-configs.yml"]
+  workflow_dispatch:
+  schedule:
+    - cron: "47 5 * * *"
+permissions:
+  contents: read
+
+jobs:
+  ml4w:
+    name: ML4W dotfiles (main)
+    runs-on: ubuntu-24.04
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+      - uses: ./
+        with:
+          config: examples/ml4w/waycheck.toml
+      - uses: actions/upload-artifact@v4
+        if: always()
+        continue-on-error: true
+        with:
+          name: ml4w
+          path: waycheck-out

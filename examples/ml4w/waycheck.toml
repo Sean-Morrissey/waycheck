@@ -1,0 +1,44 @@
+# ML4W OS dotfiles (github.com/mylinuxforwork/dotfiles), current main branch.
+# An outside-in look, not an official test: packages that are not in the Arch
+# repos (AUR-only) are skipped and listed in the report.
+
+[vm]
+memory = 6144
+cpus = 4
+
+[packages]
+install = ["hyprland", "waybar", "git", "rsync"]   # waybar: still an option in ML4W settings
+optional = [
+  # setup/dependencies/packages-arch
+  "hyprshutdown", "hyprpolkitagent", "libnotify", "qt5-wayland", "qt6-wayland",
+  "gnome-themes-extra", "uwsm", "python-gobject", "imagemagick", "hyprsunset",
+  "pacman-contrib", "power-profiles-daemon", "swaync", "otf-font-awesome",
+  "ttf-firacode-nerd", "ttf-jetbrains-mono-nerd", "qt6-svg", "awww", "matugen",
+  "ttf-font-awesome", "ttf-nerd-fonts-symbols", "noto-fonts-emoji", "breeze", "libsecret",
+  # setup/packages/packages
+  "kitty", "jq", "inotify-tools", "hyprpaper", "hyprlock", "hypridle", "hyprpicker",
+  "xdg-desktop-portal-hyprland", "rofi", "xdg-user-dirs", "xdg-desktop-portal-gtk",
+  "figlet", "fastfetch", "xclip", "fzf", "brightnessctl", "slurp", "cliphist", "grim",
+  "wl-clipboard", "eza", "quickshell", "luciole",
+]
+
+[setup]
+script = "setup.sh"
+
+[session]
+settle = 25
+
+[[check]]
+name = "Hyprland config has no errors"
+type = "no-config-errors"
+
+[[check]]
+name = "the bar is on screen"
+type = "layer"
+namespace = "ml4w-statusbar"
+timeout = 60
+
+[[check]]
+name = "clicking a workspace button switches workspace"
+type = "workspace-click"
+namespace = "ml4w-statusbar"
