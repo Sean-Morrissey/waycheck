@@ -90,7 +90,9 @@ run = "hyprctl -j clients | jq -e 'length == 0'"
 
 Every check takes an optional `name`. `--date YYYY/MM/DD` (or `[snapshot] date`)
 pins the packages to a day in the Arch archive, which is how you find the day
-something broke.
+something broke. A dated run boots the Arch cloud image published closest before
+that day; the mirror keeps about three months of them, so older dates are not
+reliable yet.
 
 ## Run it locally
 

@@ -23,6 +23,7 @@ jobs:
           config: examples/minimal/waycheck.toml
       - uses: actions/upload-artifact@v4
         if: always()
+        continue-on-error: true      # the report is in the job summary either way
         with:
           name: latest
           path: |
@@ -49,6 +50,7 @@ jobs:
              waycheck-out/results.json
       - uses: actions/upload-artifact@v4
         if: always()
+        continue-on-error: true      # the report is in the job summary either way
         with:
           name: known-bad
           path: |

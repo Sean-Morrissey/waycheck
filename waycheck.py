@@ -13,8 +13,10 @@ Python standard library only. Needs qemu-system-x86_64, qemu-img, ssh, and one
 of xorriso / genisoimage / mkisofs on the host.
 """
 import argparse
+import hashlib
 import json
 import os
+import re
 import shlex
 import shutil
 import socket
@@ -27,10 +29,7 @@ from pathlib import Path
 
 HERE = Path(__file__).resolve().parent
 CACHE = Path(os.environ.get("WAYCHECK_CACHE", Path.home() / ".cache" / "waycheck"))
-IMAGE_URL = os.environ.get(
-    "WAYCHECK_IMAGE_URL",
-    "https://geo.mirror.pkgbuild.com/images/latest/Arch-Linux-x86_64-cloudimg.qcow2",
-)
+IMAGES_URL = os.environ.get("WAYCHECK_IMAGES_URL", "https://geo.mirror.pkgbuild.com/images")
 USER = "tester"
 BASE_PACKAGES = ["mesa", "jq", "ttf-dejavu"]
 
@@ -98,21 +97,48 @@ class VM:
         self.port = None
         self.qmp = None
 
-    def base_image(self):
+    def base_image(self, date):
+        """The Arch cloud image to boot: today's, or the one published closest before `date`.
+
+        Rolling a current image back months breaks on library transitions, so a
+        dated run starts from an image of that time. The mirror keeps roughly
+        three months of them; older dates fall back to the oldest one kept.
+        """
         override = os.environ.get("WAYCHECK_IMAGE")
         if override:
             return Path(override)
-        img = CACHE / "arch-cloudimg.qcow2"
+        CACHE.mkdir(parents=True, exist_ok=True)
+        folder, name = "latest", "Arch-Linux-x86_64-cloudimg.qcow2"
+        if date:
+            want = date.replace("/", "")
+            index = urllib.request.urlopen(IMAGES_URL + "/", timeout=60).read().decode()
+            versions = sorted(set(re.findall(r'href="v(\d{8}\.\d+)/"', index)))
+            if not versions:
+                die(f"no dated images listed at {IMAGES_URL}")
+            older = [v for v in versions if v[:8] <= want]
+            pick = older[-1] if older else versions[0]
+            if not older:
+                log(f"no image as old as {date} is published; starting from {pick} and rolling back")
+            folder, name = f"v{pick}", f"Arch-Linux-x86_64-cloudimg-{pick}.qcow2"
+        img = CACHE / name
         if not img.exists():
-            CACHE.mkdir(parents=True, exist_ok=True)
-            log(f"downloading the Arch cloud image ({IMAGE_URL})")
+            url = f"{IMAGES_URL}/{folder}/{name}"
+            log(f"downloading {url}")
             tmp = img.with_suffix(".part")
-            urllib.request.urlretrieve(IMAGE_URL, tmp)
+            urllib.request.urlretrieve(url, tmp)
+            expected = urllib.request.urlopen(url + ".SHA256", timeout=60).read().decode().split()[0]
+            digest = hashlib.sha256()
+            with open(tmp, "rb") as f:
+                for chunk in iter(lambda: f.read(1 << 20), b""):
+                    digest.update(chunk)
+            if digest.hexdigest() != expected:
+                tmp.unlink()
+                die(f"checksum mismatch for {url}")
             tmp.rename(img)
         return img
 
-    def start(self, memory, cpus):
-        base = self.base_image()
+    def start(self, memory, cpus, date=""):
+        base = self.base_image(date)
         disk = self.work / "disk.qcow2"
         subprocess.run(["qemu-img", "create", "-q", "-f", "qcow2", "-F", "qcow2",
                         "-b", str(base.resolve()), str(disk), "20G"], check=True)
@@ -366,7 +392,7 @@ def run(args):
     vm = VM(work)
     results, versions, status = [], {}, "error"
     try:
-        vm.start(cfg.get("vm", {}).get("memory", 4096), cfg.get("vm", {}).get("cpus", 2))
+        vm.start(cfg.get("vm", {}).get("memory", 4096), cfg.get("vm", {}).get("cpus", 2), date)
 
         log("installing packages " + (f"as of {date}" if date else "(latest)"))
         vm.sh(f"DATE={shlex.quote(date)}\nPACKAGES={shlex.quote(' '.join(packages))}\n" + PROVISION,
