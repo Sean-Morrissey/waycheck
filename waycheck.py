@@ -351,10 +351,14 @@ def check_workspace_click(vm, c, out):
         return ws.get("id")
 
     start = active()
-    y = layer["y"] + layer["h"] // 2
+    # by default sweep the middle row of the bar's surface; a bar whose surface is
+    # larger than what it draws can say where its buttons are with y / x_from / x_to
+    y = c.get("y", layer["y"] + layer["h"] // 2)
     step = c.get("step", 14)
+    x_from = c.get("x_from", layer["x"] + 4)
+    x_to = c.get("x_to", layer["x"] + layer["w"] - 4)
     time.sleep(c.get("settle", 3))          # let the bar finish drawing its buttons
-    for x in range(layer["x"] + 4, layer["x"] + layer["w"] - 4, step):
+    for x in range(x_from, x_to, step):
         vm.qmp.click(x, y, width, height)
         time.sleep(0.25)
         now = active()
@@ -362,8 +366,8 @@ def check_workspace_click(vm, c, out):
             vm.qmp.screenshot(out / "after-workspace-click.png")
             return True, f"clicking the bar at x={x} switched workspace {start} -> {now}"
     vm.qmp.screenshot(out / "after-workspace-click.png")
-    return False, (f"clicked every {step}px across the '{ns}' bar and the workspace never "
-                   f"changed from {start}")
+    return False, (f"clicked every {step}px across the '{ns}' bar (x {x_from}-{x_to}, y {y}) and "
+                   f"the workspace never changed from {start}")
 
 
 CHECKS = {

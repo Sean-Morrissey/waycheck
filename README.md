@@ -34,7 +34,7 @@ Versions: hyprland 0.57.0-1, waybar 0.15.0-3
 | ✅ | Hyprland starts and has a monitor | Virtual-1 1280x800 |
 | ✅ | Hyprland config has no errors | Hyprland reports no config errors |
 | ✅ | the bar is on screen | 'waybar' is on screen at 0,0 1280x30 |
-| ❌ | clicking a workspace button switches workspace | clicked every 14px across the 'waybar' bar and the workspace never changed from 1 |
+| ❌ | clicking a workspace button switches workspace | clicked every 14px across the 'waybar' bar (x 4-1276, y 15) and the workspace never changed from 1 |
 
 $ ./waycheck.py run examples/minimal/waycheck.toml
 ## waycheck: PASS
@@ -65,8 +65,13 @@ jobs:
 [packages]
 install = ["hyprland", "waybar"]
 
+optional = ["quickshell"]      # installed when the Arch repos have them, listed in the report when not
+
 [config]
 dir = "config"                 # copied to ~/.config in the VM
+
+[setup]
+script = "setup.sh"            # runs in the VM as the test user before the desktop starts
 
 [[check]]
 type = "no-config-errors"      # hyprctl configerrors is empty
@@ -77,7 +82,7 @@ namespace = "waybar"
 
 [[check]]
 type = "workspace-click"       # clicking along the bar switches workspace
-namespace = "waybar"
+namespace = "waybar"           # optional: y, x_from, x_to, step (pixels) to aim the clicks
 
 [[check]]
 type = "process"               # a program is running

@@ -42,3 +42,9 @@ timeout = 60
 name = "clicking a workspace button switches workspace"
 type = "workspace-click"
 namespace = "ml4w-statusbar"
+# the bar's surface is 1280x500 but the bar itself is the top strip; the
+# workspace buttons sit here on a 1280x800 screen
+y = 36
+x_from = 370
+x_to = 500
+step = 8
