@@ -44,6 +44,17 @@ Versions: hyprland 0.57.2-6, waybar 0.16.0-3
 
 The `selftest` workflow runs both every night.
 
+## Real configs
+
+The `outside configs` workflow runs other projects' public dotfiles against
+today's Arch packages every night. These are outside-in looks, not official
+tests: each is installed the simple way (repo packages plus the project's config
+folder), so a red run means "go and look".
+
+| config | what is checked | where |
+|---|---|---|
+| [ML4W dotfiles](https://github.com/mylinuxforwork/dotfiles) (main) | config loads with no errors, the `ml4w-statusbar` bar appears, a workspace button switches workspace | `examples/ml4w/` |
+
 ## Use it on your dotfiles
 
 ```yaml
