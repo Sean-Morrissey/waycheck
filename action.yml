@@ -1,0 +1,31 @@
+name: waycheck
+description: Boot a Hyprland desktop config in a VM with no GPU and report what broke
+inputs:
+  config:
+    description: Path to waycheck.toml
+    required: true
+  date:
+    description: Use the Arch archive as of YYYY/MM/DD instead of today's packages
+    default: ""
+  out:
+    description: Folder for the report, screenshots and logs
+    default: waycheck-out
+runs:
+  using: composite
+  steps:
+    - name: Allow the runner to use KVM
+      shell: bash
+      run: |
+        echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules >/dev/null
+        sudo udevadm control --reload-rules
+        sudo udevadm trigger --name-match=kvm
+    - name: Install QEMU
+      shell: bash
+      run: |
+        sudo apt-get update -qq
+        sudo apt-get install -y -qq --no-install-recommends qemu-system-x86 qemu-utils genisoimage >/dev/null
+    - name: Run waycheck
+      shell: bash
+      run: |
+        python3 "${{ github.action_path }}/waycheck.py" run "${{ inputs.config }}" \
+          --out "${{ inputs.out }}" ${{ inputs.date != '' && format('--date {0}', inputs.date) || '' }}

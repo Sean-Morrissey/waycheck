@@ -1,0 +1,22 @@
+# The smallest useful desktop: Hyprland with a Waybar that shows workspace buttons.
+# Run it with:  ./waycheck.py run examples/minimal/waycheck.toml
+
+[packages]
+install = ["hyprland", "waybar"]
+
+[config]
+dir = "config"            # copied to ~/.config inside the VM
+
+[[check]]
+name = "Hyprland config has no errors"
+type = "no-config-errors"
+
+[[check]]
+name = "the bar is on screen"
+type = "layer"
+namespace = "waybar"
+
+[[check]]
+name = "clicking a workspace button switches workspace"
+type = "workspace-click"
+namespace = "waybar"

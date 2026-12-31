@@ -1,0 +1,57 @@
+# Proves two things on a free GitHub runner with no GPU:
+#   1. today's Hyprland + Waybar boot and a click on a workspace button works
+#   2. the packages of 2026-11-01 (Hyprland 0.57.0 + Waybar 0.15.0) are caught
+#      as broken: the bar draws, the buttons do nothing
+name: selftest
+on:
+  push:
+  workflow_dispatch:
+  schedule:
+    - cron: "17 5 * * *"
+permissions:
+  contents: read
+
+jobs:
+  latest:
+    name: Today's packages work
+    runs-on: ubuntu-24.04
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v4
+      - uses: ./
+        with:
+          config: examples/minimal/waycheck.toml
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: latest
+          path: |
+            waycheck-out
+            !waycheck-out/vm/*.qcow2
+            !waycheck-out/vm/id_ed25519*
+
+  known-bad:
+    name: The 2026-11-01 break is caught
+    runs-on: ubuntu-24.04
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v4
+      - id: run
+        continue-on-error: true
+        uses: ./
+        with:
+          config: examples/minimal/waycheck.toml
+          date: 2026/11/01
+      - name: The run must have failed on the workspace click, and only that
+        run: |
+          jq -e '.status == "fail"
+                 and ([.checks[] | select(.ok | not) | .name] == ["clicking a workspace button switches workspace"])' \
+             waycheck-out/results.json
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: known-bad
+          path: |
+            waycheck-out
+            !waycheck-out/vm/*.qcow2
+            !waycheck-out/vm/id_ed25519*
