@@ -1,0 +1,71 @@
+# HyDE (github.com/HyDE-Project/HyDE), current master branch.
+# An outside-in look, not an official test. HyDE is put in place by its own
+# installer in restore mode (Scripts/install.sh -r), and the session is started
+# through uwsm, the way HyDE's session entry does. Packages come from the Arch
+# repos only; AUR-only ones are skipped and listed in the report.
+
+[vm]
+memory = 6144
+cpus = 4
+
+[packages]
+# pipewire-jack is named up front so pacman does not pick jack2 for another
+# package first; HyDE's installer stops on that conflict
+install = ["hyprland", "waybar", "uwsm", "pipewire-jack", "git", "base-devel", "python", "uv"]
+optional = [
+  # Scripts/pkg_core.lst
+  "electron", "libgirepository",
+  "ark", "awww", "blueman", "bluez", "bluez-utils", "brightnessctl", "cliphist", "code", 
+  "dolphin", "dunst", "fastfetch", "ffmpegthumbs", "firefox", "fzf", "grim", 
+  "gst-plugin-pipewire", "hypridle", "hyprlock", "hyprpicker", "hyprpolkitagent", 
+  "hyprquery", "hyprsunset", "imagemagick", "jq", "kde-cli-tools", "kitty", "kvantum", 
+  "kvantum-qt5", "libnotify", "lua", "luarocks", "networkmanager", 
+  "network-manager-applet", "noto-fonts-emoji", "nwg-displays", "nwg-look", 
+  "pacman-contrib", "pamixer", "parallel", "pavucontrol", "pipewire", "pipewire-alsa", 
+  "pipewire-audio", "pipewire-pulse", "playerctl", "qt5ct", 
+  "qt5-graphicaleffects", "qt5-imageformats", "qt5-quickcontrols", "qt5-quickcontrols2", 
+  "qt5-wayland", "qt6ct", "qt6-wayland", "rofi", "satty", "sddm", "slurp", "starship", 
+  "udiskie", "unzip", "uwsm", "vim", "wireplumber", "wl-clip-persist", "wlogout", 
+  "xdg-desktop-portal-gtk", "xdg-desktop-portal-hyprland", "xdg-user-dirs"
+]
+
+[setup]
+script = "setup.sh"
+
+[session]
+command = "/usr/bin/uwsm start -e -D Hyprland hyprland.desktop"
+settle = 30
+
+[[check]]
+name = "Hyprland config has no errors"
+type = "no-config-errors"
+
+[[check]]
+name = "the bar is on screen"
+type = "layer"
+namespace = "waybar"
+timeout = 60
+
+# HyDE's bar only draws a button for a workspace that has a window on it, so
+# give it a second one to click
+[[check]]
+name = "a window opens on a second workspace"
+type = "command"
+run = """
+hyprctl dispatch 'hl.dsp.focus({ workspace = 2 })' >/dev/null
+hyprctl dispatch 'hl.dsp.exec_cmd("kitty")' >/dev/null
+sleep 8
+hyprctl dispatch 'hl.dsp.focus({ workspace = 1 })' >/dev/null
+sleep 1
+hyprctl -j clients | jq -e 'any(.[]; .workspace.id == 2)' >/dev/null && \
+  hyprctl -j activeworkspace | jq -e '.id == 1' >/dev/null
+"""
+
+[[check]]
+name = "clicking a workspace button switches workspace"
+type = "workspace-click"
+namespace = "waybar"
+# the workspace buttons sit in the middle of the bar on a 1280x800 screen
+x_from = 640
+x_to = 700
+step = 6

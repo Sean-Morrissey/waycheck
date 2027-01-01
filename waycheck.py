@@ -266,7 +266,7 @@ sudo systemd-run --quiet --unit=waycheck-session --uid=$(id -u) --gid=$(id -g) \
     -p PAMName=login -p TTYPath=/dev/tty1 -p StandardInput=tty \
     -p StandardOutput=journal -p StandardError=journal \
     -E XDG_SESSION_TYPE=wayland -E XDG_CURRENT_DESKTOP=Hyprland \
-    /usr/bin/Hyprland
+    $SESSION_COMMAND
 """
 
 
@@ -431,7 +431,9 @@ def run(args):
             vm.sh((cfg_path.parent / setup).read_text(), stream=True)
 
         log("starting the desktop session")
-        vm.sh(START_SESSION)
+        # the program the login runs; a config that expects a session manager names it here
+        command = cfg.get("session", {}).get("command", "/usr/bin/Hyprland")
+        vm.sh(f"SESSION_COMMAND={shlex.quote(command)}\n" + START_SESSION)
         up = wait_for(lambda: hyprjson(vm, "monitors"), 90, every=2)
         if not up:
             results.append({"name": "Hyprland starts and has a monitor", "ok": False,

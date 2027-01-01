@@ -28,3 +28,19 @@ jobs:
         with:
           name: ml4w
           path: waycheck-out
+
+  hyde:
+    name: HyDE (master)
+    runs-on: ubuntu-24.04
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+      - uses: ./
+        with:
+          config: examples/hyde/waycheck.toml
+      - uses: actions/upload-artifact@v4
+        if: always()
+        continue-on-error: true
+        with:
+          name: hyde
+          path: waycheck-out

@@ -67,13 +67,15 @@ folder), so a red run means "go and look".
 | config | what is checked | where |
 |---|---|---|
 | [ML4W dotfiles](https://github.com/mylinuxforwork/dotfiles) (main) | config loads with no errors, the `ml4w-statusbar` bar appears, a workspace button switches workspace | `examples/ml4w/` |
+| [HyDE](https://github.com/HyDE-Project/HyDE) (master) | installed by HyDE's own `install.sh -r`, session started through uwsm; config loads with no errors, Waybar appears, a workspace button switches workspace | `examples/hyde/` |
 
 ## Use it on your dotfiles
 
 ```yaml
 # .github/workflows/waycheck.yml
 on:
-  schedule: [{ cron: "0 5 * * *" }]
+  schedule: [{ cron: "0 5 * * *" }]   # every night: did a package update break it?
+  pull_request:                        # every change: did this edit break it?
 jobs:
   desktop:
     runs-on: ubuntu-24.04
@@ -96,6 +98,9 @@ dir = "config"                 # copied to ~/.config in the VM
 
 [setup]
 script = "setup.sh"            # runs in the VM as the test user before the desktop starts
+
+[session]
+command = "/usr/bin/uwsm start -e -D Hyprland hyprland.desktop"   # optional; default is /usr/bin/Hyprland
 
 [[check]]
 type = "no-config-errors"      # hyprctl configerrors is empty
