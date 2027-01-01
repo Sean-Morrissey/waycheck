@@ -30,7 +30,12 @@ normally; clicking a workspace did nothing. Waybar 0.16.0 fixed it on 2026-11-05
 ```
 $ ./waycheck.py run examples/minimal/waycheck.toml --date 2026/11/01
 ## waycheck: FAIL
-Versions: hyprland 0.57.0-1, waybar 0.15.0-3
+
+Packages: **2026/11/01**  
+Versions: `mesa 1:26.2.6-1`, `jq 1.8.2-1`, `ttf-dejavu 2.37+18+g9b5d1b2f-8`, `hyprland 0.57.0-1`, `waybar 0.15.0-3`
+
+| | check | what happened |
+|---|---|---|
 | ✅ | Hyprland starts and has a monitor | Virtual-1 1280x800 |
 | ✅ | Hyprland config has no errors | Hyprland reports no config errors |
 | ✅ | the bar is on screen | 'waybar' is on screen at 0,0 1280x30 |
@@ -38,7 +43,15 @@ Versions: hyprland 0.57.0-1, waybar 0.15.0-3
 
 $ ./waycheck.py run examples/minimal/waycheck.toml
 ## waycheck: PASS
-Versions: hyprland 0.57.2-6, waybar 0.16.0-3
+
+Packages: **latest**  
+Versions: `mesa 1:26.3.3-1`, `jq 1.8.2-1`, `ttf-dejavu 2.37+18+g9b5d1b2f-8`, `hyprland 0.57.2-6`, `waybar 0.16.0-3`
+
+| | check | what happened |
+|---|---|---|
+| ✅ | Hyprland starts and has a monitor | Virtual-1 1280x800 |
+| ✅ | Hyprland config has no errors | Hyprland reports no config errors |
+| ✅ | the bar is on screen | 'waybar' is on screen at 0,0 1280x30 |
 | ✅ | clicking a workspace button switches workspace | clicking the bar at x=46 switched workspace 1 -> 2 |
 ```
 
