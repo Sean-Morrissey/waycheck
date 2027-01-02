@@ -81,7 +81,7 @@ jobs:
     runs-on: ubuntu-24.04
     steps:
       - uses: actions/checkout@v4
-      - uses: Sean-Morrissey/waycheck@main
+      - uses: Sean-Morrissey/waycheck@v0
         with:
           config: waycheck.toml
 ```
